@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package swiftbite;
+
+enum OrderState {
+  ORDER_STATE_UNSPECIFIED = 0;
+  PLACED = 1;
+  ACCEPTED = 2;
+  PREPARING = 3;
+  READY = 4;
+  CANCELLED = 5;
+}
+
+service FoodOrderingService {
+  // Returns all available restaurants and their menus.
+  rpc ListRestaurants(RestaurantRequest) returns (RestaurantResponse);
+
+  // Places a new customer order at a restaurant.
+  rpc PlaceOrder(OrderRequest) returns (OrderResponse);
+
+  // Queries the current state and details of an order.
+  rpc GetOrderStatus(OrderStatusRequest) returns (OrderStatusResponse);
+
+  // Allows the owning restaurant to advance an order's state along valid transitions.
+  rpc UpdateOrderStatus(OrderStatusUpdate) returns (Acknowledge);
+
+  // Cancels a PLACED order (fails if already ACCEPTED, PREPARING, READY, or CANCELLED).
+  rpc CancelOrder(CancelOrderRequest) returns (Acknowledge);
+
+  // Lists pending/active orders for a specific restaurant.
+  rpc ListRestaurantOrders(RestaurantOrdersRequest) returns (RestaurantOrdersResponse);
+
+  // Streams real-time order state updates to subscribed customers via server-streaming.
+  rpc SubscribeToOrderUpdates(OrderStatusRequest) returns (stream OrderUpdate);
+}
+
+message RestaurantRequest {}
+
+message MenuItem {
+  string name = 1;
+  int32 price = 2;
+}
+
+message RestaurantInfo {
+  string name = 1;
+  repeated MenuItem items = 2;
+}
+
+message RestaurantResponse {
+  repeated RestaurantInfo restaurants = 1;
+}
+
+message OrderItem {
+  string item_name = 1;
+  int32 quantity = 2;
+}
+
+message OrderRequest {
+  string restaurant_name = 1;
+  repeated OrderItem items = 2;
+  string customer_id = 3;
+}
+
+message OrderResponse {
+  string order_id = 1;
+  string restaurant_name = 2;
+  int32 total_price = 3;
+  OrderState status = 4;
+  string message = 5;
+}
+
+message OrderStatusRequest {
+  string order_id = 1;
+}
+
+message OrderStatusResponse {
+  string order_id = 1;
+  string restaurant_name = 2;
+  OrderState status = 3;
+  int32 total_price = 4;
+  repeated OrderItem items = 5;
+}
+
+message OrderStatusUpdate {
+  string order_id = 1;
+  string restaurant_name = 2;
+  OrderState new_status = 3;
+}
+
+message CancelOrderRequest {
+  string order_id = 1;
+  string customer_id = 2;
+}
+
+message Acknowledge {
+  bool success = 1;
+  string order_id = 2;
+  OrderState current_status = 3;
+  string message = 4;
+}
+
+message RestaurantOrdersRequest {
+  string restaurant_name = 1;
+  bool pending_only = 2;
+}
+
+message RestaurantOrdersResponse {
+  repeated OrderStatusResponse orders = 1;
+}
+
+message OrderUpdate {
+  string order_id = 1;
+  string restaurant_name = 2;
+  OrderState status = 3;
+  int64 timestamp_ms = 4;
+  string message = 5;
+}
